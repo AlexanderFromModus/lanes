@@ -1,0 +1,34 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+tests
+*.md
+compose.yaml
+Dockerfile
+.dockerignore
+
+# Built or generated during the image build
+public/build
+public/hot
+public/storage
+public/fonts-manifest.dev.json
+resources/js/actions
+resources/js/routes
+resources/js/wayfinder
+bootstrap/cache/*.php
+bootstrap/ssr
+
+# Local data: never bake it into the image
+database/*.sqlite*
+storage/app/private/*
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+storage/pail
+docs

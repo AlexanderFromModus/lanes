@@ -1,0 +1,21 @@
+{
+	frankenphp
+	{$CADDY_GLOBAL_OPTIONS}
+}
+
+# SERVER_NAME=:80 serves plain HTTP (put your own reverse proxy in front).
+# SERVER_NAME=lanes.example.com gets an automatic HTTPS certificate.
+{$SERVER_NAME::80} {
+	root * /app/public
+	encode zstd br gzip
+
+	# Realtime: browsers open their websocket on the app's own host, and it
+	# is handed to the Reverb container here.
+	handle /app/* {
+		reverse_proxy {$REVERB_UPSTREAM:reverb:8080}
+	}
+
+	handle {
+		php_server
+	}
+}
