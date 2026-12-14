@@ -1,3 +1,7 @@
+<p align="center">
+<img src="docs/logo.svg" width="88" height="88" alt="Lanes logo">
+</p>
+
 <h1 align="center">Lanes</h1>
 
 <p align="center">
