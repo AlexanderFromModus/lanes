@@ -3,9 +3,11 @@ name: lanes
 # Settings shared by the web and Reverb containers. Your own settings live in
 # .env (copy .env.docker.example); the values below wire the containers
 # together and override anything with the same name in .env.
+#
+# This uses the published image. To build it from this checkout instead:
+#   docker compose -f compose.yaml -f compose.build.yaml up -d --build
 x-lanes: &lanes
-    build: .
-    image: lanes:latest
+    image: ghcr.io/alexanderfrommodus/lanes:${LANES_VERSION:-latest}
     restart: unless-stopped
     env_file: .env
     volumes:

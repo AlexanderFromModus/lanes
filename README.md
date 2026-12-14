@@ -53,7 +53,8 @@ difference is that it runs on your own server and your data stays there.
 
 You need a server with [Docker](https://docs.docker.com/engine/install/) and
 Docker Compose. Lanes runs as three containers: the web app, the realtime
-server and MySQL.
+server and MySQL. The image is published for both x86 and ARM (for example a
+Raspberry Pi 4 or 5).
 
 **1. Get the code and create your settings file**
 
@@ -89,10 +90,10 @@ password resets can be sent.
 **4. Start it**
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
-The first build takes a few minutes. The database is set up automatically.
+This downloads the image and sets up the database automatically.
 
 **5. Create your account**
 
@@ -126,10 +127,22 @@ Your proxy must forward WebSocket connections too. Lanes uses them on the
 
 ```sh
 git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
-Database changes are applied automatically when the app starts.
+Database changes are applied automatically when the app starts. To stay on a
+release series instead of always running the newest version, set
+`LANES_VERSION` in `.env` (for example `0.1`).
+
+### Building the image yourself
+
+To run your own changes, build the image from your checkout instead of
+pulling it:
+
+```sh
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
 
 ### Backups
 
