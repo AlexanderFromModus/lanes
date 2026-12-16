@@ -5,16 +5,19 @@ use App\Mcp\Tools\AddChecklistItemsTool;
 use App\Mcp\Tools\AddCommentTool;
 use App\Mcp\Tools\CreateCardTool;
 use App\Mcp\Tools\DeleteCardTool;
+use App\Mcp\Tools\DeleteLabelTool;
 use App\Mcp\Tools\GetBoardTool;
 use App\Mcp\Tools\GetCardTool;
 use App\Mcp\Tools\ListBoardsTool;
 use App\Mcp\Tools\MoveCardTool;
+use App\Mcp\Tools\SaveLabelTool;
 use App\Mcp\Tools\SearchCardsTool;
 use App\Mcp\Tools\SetChecklistItemTool;
 use App\Mcp\Tools\UpdateCardTool;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\ChecklistItem;
+use App\Models\Label;
 use App\Models\User;
 
 beforeEach(function () {
@@ -107,6 +110,61 @@ test('delete-card deletes', function () {
     LanesServer::actingAs($this->me)->tool(DeleteCardTool::class, ['card_id' => $card->id])->assertOk();
 
     expect(Card::find($card->id))->toBeNull();
+});
+
+test('save-label names an unnamed label by its colour, renames and recolours it', function () {
+    $server = LanesServer::actingAs($this->me);
+
+    $server->tool(SaveLabelTool::class, ['board_id' => $this->board->id, 'label' => 'yellow', 'name' => 'Polish'])
+        ->assertOk()->assertSee('Polish');
+    expect($this->board->labels()->where('color', 'yellow')->value('name'))->toBe('Polish');
+
+    $server->tool(SaveLabelTool::class, ['board_id' => $this->board->id, 'label' => 'polish', 'name' => 'Polish/UX', 'color' => 'pink'])->assertOk();
+    expect($this->board->labels()->where('name', 'Polish/UX')->value('color'))->toBe('pink');
+
+    $server->tool(SaveLabelTool::class, ['board_id' => $this->board->id, 'label' => 'Polish/UX', 'name' => null])->assertOk();
+    expect($this->board->labels()->where('color', 'pink')->value('name'))->toBeNull();
+});
+
+test('save-label creates a label, which needs a colour', function () {
+    $server = LanesServer::actingAs($this->me);
+
+    $server->tool(SaveLabelTool::class, ['board_id' => $this->board->id, 'name' => 'Idea'])
+        ->assertHasErrors(['needs a colour']);
+
+    $server->tool(SaveLabelTool::class, ['board_id' => $this->board->id, 'name' => 'Idea', 'color' => 'sky'])
+        ->assertOk()->assertSee('created');
+    expect($this->board->labels()->where('name', 'Idea')->value('color'))->toBe('sky');
+});
+
+test('save-label refuses a name another label already has', function () {
+    LanesServer::actingAs($this->me)->tool(SaveLabelTool::class, ['board_id' => $this->board->id, 'label' => 'yellow', 'name' => 'bug'])
+        ->assertHasErrors(['already has a label called "Bug"']);
+
+    expect($this->board->labels()->where('color', 'yellow')->value('name'))->toBeNull();
+});
+
+test('save-label and delete-label cannot touch a board you are not on', function () {
+    $other = Board::createFor(User::factory()->create(), 'Private');
+    $server = LanesServer::actingAs($this->me);
+
+    $server->tool(SaveLabelTool::class, ['board_id' => $other->id, 'label' => 'red', 'name' => 'Mine'])->assertHasErrors(['No board with id']);
+    $server->tool(DeleteLabelTool::class, ['board_id' => $other->id, 'label' => 'red'])->assertHasErrors(['No board with id']);
+
+    expect($other->labels()->whereNotNull('name')->exists())->toBeFalse();
+    expect($other->labels()->where('color', 'red')->exists())->toBeTrue();
+});
+
+test('delete-label removes the label from the board and its cards', function () {
+    $card = Card::addTo($this->todo, 'Wobbly wheels', $this->me);
+    $bug = $this->board->labels()->where('name', 'Bug')->firstOrFail();
+    $card->labels()->attach($bug->id);
+
+    LanesServer::actingAs($this->me)->tool(DeleteLabelTool::class, ['board_id' => $this->board->id, 'label' => 'bug'])
+        ->assertOk()->assertSee('removed_from_cards');
+
+    expect(Label::find($bug->id))->toBeNull();
+    expect($card->fresh()->labels)->toHaveCount(0);
 });
 
 test('the MCP endpoint needs a token', function () {

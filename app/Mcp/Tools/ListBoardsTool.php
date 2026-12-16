@@ -32,7 +32,7 @@ class ListBoardsTool extends LanesTool
             'id' => $b->id,
             'name' => $b->name,
             'lists' => $b->lists->map(fn (BoardList $l) => ['id' => $l->id, 'name' => $l->name, 'open_cards' => $l->cards_count])->all(),
-            'labels' => $b->labels->map(fn (Label $l) => $l->name ?? $l->color)->all(),
+            'labels' => $b->labels->map(fn (Label $l) => array_filter(['name' => $l->name, 'color' => $l->color]))->all(),
             'members' => $b->members->map(fn (User $u) => ['name' => $u->name, 'email' => $u->email])->all(),
             'url' => route('boards.show', $b),
         ])->all());
